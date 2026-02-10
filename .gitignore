@@ -1,0 +1,23 @@
+# Python
+*.pyc
+__pycache__/
+
+# 不需要上传的文件
+GuessNumberSolver/
+*.exe
+solver.html
+precompute_depth2.py
+quick_solver.py
+final_count.py
+enhanced_solver.py
+enhanced_with_precompute_results.json
+final_stats.json
+CLAUDE.md
+README.md
+precomputed_depth2.json
+
+# 系统
+.DS_Store
+.vscode/
+.idea/
+*.log

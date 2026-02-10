@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猜数字求解器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+    <div class="container mx-auto px-4 py-8 max-w-2xl">
+        <!-- 标题 -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold mb-2">🎯 猜数字求解器</h1>
+            <p class="text-slate-400">Mastermind 变种 - 4位数字 (0-5)，每数字最多2次</p>
+        </div>
+
+        <!-- 添加猜测表单 -->
+        <div class="bg-slate-800 rounded-xl p-6 mb-6 shadow-lg">
+            <h2 class="text-xl font-semibold mb-4 flex items-center gap-2">
+                <i class="fa fa-plus-circle text-emerald-400"></i>
+                添加猜测记录
+            </h2>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="guessInput" maxlength="4" placeholder="猜测 (如: 0123)"
+                    class="flex-1 bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-center text-xl font-mono tracking-wider focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+                <input type="text" id="feedbackInput" maxlength="4" placeholder="反馈 (如: 1200)"
+                    class="flex-1 bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-center text-xl font-mono tracking-wider focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+                <button onclick="addGuess()"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-3 rounded-lg transition-colors">
+                    <i class="fa fa-plus"></i> 添加
+                </button>
+            </div>
+            <p class="text-slate-500 text-sm mt-2">
+                反馈说明: <span class="text-amber-400">1</span>=位置正确,
+                <span class="text-blue-400">2</span>=数字正确位置错,
+                <span class="text-slate-400">0</span>=错误
+            </p>
+        </div>
+
+        <!-- 猜测历史 -->
+        <div class="bg-slate-800 rounded-xl p-6 mb-6 shadow-lg">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold flex items-center gap-2">
+                    <i class="fa fa-history text-blue-400"></i>
+                    猜测历史
+                </h2>
+                <button onclick="clearHistory()"
+                    class="text-slate-400 hover:text-red-400 text-sm transition-colors">
+                    <i class="fa fa-trash"></i> 清空
+                </button>
+            </div>
+            <div id="historyList" class="space-y-2">
+                <p class="text-slate-500 text-center py-4">暂无猜测记录</p>
+            </div>
+        </div>
+
+        <!-- 计算按钮 -->
+        <div class="mb-6">
+            <button id="solveBtn" onclick="solve()" disabled
+                class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-slate-600 disabled:to-slate-600 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl transition-all shadow-lg disabled:opacity-50">
+                <i class="fa fa-calculator"></i>
+                计算下一轮猜测
+            </button>
+        </div>
+
+        <!-- 求解结果 -->
+        <div class="bg-slate-800 rounded-xl p-6 shadow-lg">
+            <h2 class="text-xl font-semibold mb-4 flex items-center gap-2">
+                <i class="fa fa-lightbulb text-amber-400"></i>
+                求解结果
+            </h2>
+
+            <!-- 等待状态 -->
+            <div id="resultWaiting" class="text-center py-8 text-slate-500">
+                <i class="fa fa-arrow-up text-2xl mb-2"></i>
+                <p>添加猜测记录后点击"计算"按钮</p>
+            </div>
+
+            <!-- 计算中状态 -->
+            <div id="resultLoading" class="hidden text-center py-8">
+                <i class="fa fa-spinner fa-spin text-3xl text-blue-400 mb-3"></i>
+                <p class="text-slate-400">计算中...</p>
+            </div>
+
+            <!-- 结果显示 -->
+            <div id="resultContent" class="hidden">
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-slate-700 rounded-lg p-4 text-center">
+                        <div class="text-slate-400 text-sm mb-1">剩余可能密码</div>
+                        <div id="candidateCount" class="text-3xl font-bold text-emerald-400">-</div>
+                    </div>
+                    <div class="bg-slate-700 rounded-lg p-4 text-center">
+                        <div class="text-slate-400 text-sm mb-1">计算耗时</div>
+                        <div id="calcTime" class="text-3xl font-bold text-blue-400">- ms</div>
+                    </div>
+                </div>
+
+                <div id="nextGuessSection" class="bg-gradient-to-r from-emerald-900/50 to-blue-900/50 rounded-lg p-4 text-center">
+                    <div class="text-slate-300 text-sm mb-2">下一轮最优猜测</div>
+                    <div id="nextGuess" class="text-4xl font-mono font-bold text-white tracking-wider">-</div>
+                </div>
+
+                <div id="candidateListSection" class="mt-4 hidden">
+                    <div class="text-slate-400 text-sm mb-2">剩余密码列表:</div>
+                    <div id="candidateList" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let guessHistory = [];
+
+        // 添加猜测
+        function addGuess() {
+            const guessInput = document.getElementById('guessInput');
+            const feedbackInput = document.getElementById('feedbackInput');
+            const guess = guessInput.value.trim();
+            const feedback = feedbackInput.value.trim();
+
+            // 验证
+            if (!guess || !feedback) {
+                alert('请输入猜测和反馈');
+                return;
+            }
+            if (!/^[0-5]{4}$/.test(guess)) {
+                alert('猜测必须是4位数字，使用0-5');
+                return;
+            }
+            if (!/^[012]{4}$/.test(feedback)) {
+                alert('反馈必须是4位，使用0/1/2');
+                return;
+            }
+
+            // 检查数字重复
+            const counts = {};
+            for (const d of guess) {
+                counts[d] = (counts[d] || 0) + 1;
+                if (counts[d] > 2) {
+                    alert('每个数字最多出现2次');
+                    return;
+                }
+            }
+
+            // 添加到历史
+            guessHistory.push({ guess, feedback });
+            renderHistory();
+            resetResultDisplay();
+
+            // 清空输入
+            guessInput.value = '';
+            feedbackInput.value = '';
+            guessInput.focus();
+        }
+
+        // 删除猜测
+        function removeGuess(index) {
+            guessHistory.splice(index, 1);
+            renderHistory();
+            resetResultDisplay();
+        }
+
+        // 渲染历史列表
+        function renderHistory() {
+            const container = document.getElementById('historyList');
+            const solveBtn = document.getElementById('solveBtn');
+
+            if (guessHistory.length === 0) {
+                container.innerHTML = '<p class="text-slate-500 text-center py-4">暂无猜测记录</p>';
+                solveBtn.disabled = true;
+                return;
+            }
+
+            solveBtn.disabled = false;
+            container.innerHTML = guessHistory.map((item, index) => `
+                <div class="flex items-center justify-between bg-slate-700 rounded-lg px-4 py-3">
+                    <div class="flex items-center gap-4">
+                        <span class="text-slate-500 text-sm w-6">${index + 1}</span>
+                        <span class="font-mono text-xl tracking-wider">${item.guess}</span>
+                        <i class="fa fa-arrow-right text-slate-500"></i>
+                        <span class="font-mono text-xl tracking-wider">${item.feedback}</span>
+                    </div>
+                    <button onclick="removeGuess(${index})" class="text-slate-400 hover:text-red-400 transition-colors">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // 清空历史
+        function clearHistory() {
+            if (guessHistory.length === 0) return;
+            if (confirm('确定要清空所有猜测记录吗？')) {
+                guessHistory = [];
+                renderHistory();
+                resetResultDisplay();
+            }
+        }
+
+        // 重置结果显示
+        function resetResultDisplay() {
+            document.getElementById('resultWaiting').classList.remove('hidden');
+            document.getElementById('resultLoading').classList.add('hidden');
+            document.getElementById('resultContent').classList.add('hidden');
+        }
+
+        // 求解
+        async function solve() {
+            if (guessHistory.length === 0) {
+                alert('请先添加猜测记录');
+                return;
+            }
+
+            // 显示加载状态
+            document.getElementById('resultWaiting').classList.add('hidden');
+            document.getElementById('resultContent').classList.add('hidden');
+            document.getElementById('resultLoading').classList.remove('hidden');
+            document.getElementById('solveBtn').disabled = true;
+
+            const startTime = performance.now();
+
+            try {
+                const response = await fetch('/api/solve', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ history: guessHistory })
+                });
+                const result = await response.json();
+
+                const endTime = performance.now();
+                const calcTime = (endTime - startTime).toFixed(1);
+
+                // 显示结果
+                document.getElementById('resultLoading').classList.add('hidden');
+                document.getElementById('resultContent').classList.remove('hidden');
+                document.getElementById('solveBtn').disabled = false;
+
+                document.getElementById('candidateCount').textContent = result.count;
+                document.getElementById('calcTime').textContent = calcTime + ' ms';
+
+                if (result.status === 'error') {
+                    document.getElementById('nextGuessSection').innerHTML = `
+                        <div class="text-red-400 text-lg">
+                            <i class="fa fa-exclamation-triangle"></i>
+                            没有符合条件的密码
+                        </div>
+                        <div class="text-slate-400 text-sm mt-2">请检查输入是否正确</div>
+                    `;
+                    document.getElementById('candidateListSection').classList.add('hidden');
+                } else if (result.status === 'solved') {
+                    document.getElementById('nextGuessSection').innerHTML = `
+                        <div class="text-emerald-400 text-sm mb-2">
+                            <i class="fa fa-trophy"></i> 已找到答案！
+                        </div>
+                        <div class="text-4xl font-mono font-bold text-white tracking-wider">${result.next_guess}</div>
+                    `;
+                } else {
+                    document.getElementById('nextGuessSection').innerHTML = `
+                        <div class="text-slate-300 text-sm mb-2">下一轮最优猜测</div>
+                        <div class="text-4xl font-mono font-bold text-white tracking-wider">${result.next_guess}</div>
+                    `;
+
+                    // 显示候选列表
+                    const listSection = document.getElementById('candidateListSection');
+                    if (result.candidates.length > 0) {
+                        listSection.classList.remove('hidden');
+                        document.getElementById('candidateList').innerHTML = result.candidates
+                            .map(c => `<span class="bg-slate-600 px-2 py-1 rounded font-mono">${c}</span>`)
+                            .join('');
+                    } else {
+                        listSection.classList.add('hidden');
+                    }
+                }
+            } catch (error) {
+                document.getElementById('resultLoading').classList.add('hidden');
+                document.getElementById('solveBtn').disabled = false;
+                alert('计算失败: ' + error.message);
+            }
+        }
+
+        // 回车快捷键
+        document.getElementById('guessInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') document.getElementById('feedbackInput').focus();
+        });
+        document.getElementById('feedbackInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addGuess();
+        });
+    </script>
+</body>
+</html>
